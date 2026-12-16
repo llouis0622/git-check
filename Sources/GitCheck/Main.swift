@@ -14,7 +14,6 @@ struct GitCheckApp: App {
         WindowGroup("Git Check") {
             ContentView()
                 .environment(store)
-                .frame(minWidth: 900, minHeight: 500)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1400, height: 900)

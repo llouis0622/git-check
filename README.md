@@ -19,6 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/llouis0622/git-check/main/install.s
   - `https://github.com/owner/repo`, 브라우저 주소(`.../tree/main`), `git@github.com:owner/repo.git`
   - GitLab: `https://gitlab.example.com/group/sub/repo` (사내 GitLab 포함)
 - 표: 브랜치 / 태그 · 그래프 · 메시지 · 작성자 · 날짜 (최근 500개 커밋)
+  - 창 크기 제한 없음. 폭이 좁아지면 날짜 → 작성자 → 브랜치 열 순으로 접히고, 라벨은 메시지 앞에 붙음
   - 브랜치마다 다른 색 레인, 머지 커밋은 빈 원, 기본 브랜치(HEAD)는 큰 원
 - 커밋을 누르면 오른쪽에 전체 메시지 · 변경 파일 · GitHub/GitLab 커밋 링크
 - 선택한 레포는 1분마다 자동으로 다시 맞추고, 툴바 새로고침(⌘R)으로 바로 갱신

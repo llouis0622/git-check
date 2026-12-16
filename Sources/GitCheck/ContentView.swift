@@ -19,7 +19,7 @@ struct ContentView: View {
                 .inspector(isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } })) {
                     if let picked, let remote = store.selected {
                         CommitDetail(commit: picked, remote: remote).id(picked.id)
-                            .inspectorColumnWidth(min: 260, ideal: 320, max: 560)
+                            .inspectorColumnWidth(min: 180, ideal: 320, max: 560)
                     }
                 }
         }
@@ -60,7 +60,7 @@ struct ContentView: View {
         }
         .padding(.top, 8)
         .padding(.horizontal, 8)
-        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+        .navigationSplitViewColumnWidth(min: 140, ideal: 240)
     }
 
     private func add() {
@@ -124,22 +124,30 @@ struct CommitTable: View {
     }
 
     var body: some View {
-        let width = graphWidth
+        GeometryReader { geo in
+            // 폭이 줄면 날짜 → 작성자 → 브랜치 열 순으로 접고, 그래프는 폭의 40%까지만.
+            let cols = Columns(width: geo.size.width)
+            table(cols, graph: min(graphWidth, max(28, geo.size.width * 0.4)))
+        }
+    }
+
+    private func table(_ cols: Columns, graph width: CGFloat) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                head("브랜치 / 태그").frame(width: Column.refs, alignment: .leading)
+                if cols.refs { head("브랜치 / 태그").frame(width: Column.refs, alignment: .leading) }
                 head("그래프").frame(width: width, alignment: .leading)
                 head("메시지").frame(maxWidth: .infinity, alignment: .leading)
-                head("작성자").frame(width: Column.author, alignment: .leading)
-                head("날짜").frame(width: Column.date, alignment: .leading)
+                if cols.author { head("작성자").frame(width: Column.author, alignment: .leading) }
+                if cols.date { head("날짜").frame(width: Column.date, alignment: .leading) }
             }
+            .lineLimit(1)
             .padding(.horizontal, 10)
             .frame(height: 30)
             Divider()
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(zip(store.commits, store.rows)), id: \.0.id) { commit, row in
-                        CommitRow(commit: commit, row: row, graphWidth: width, isPicked: picked?.id == commit.id)
+                        CommitRow(commit: commit, row: row, cols: cols, graphWidth: width, isPicked: picked?.id == commit.id)
                             .onTapGesture { picked = picked?.id == commit.id ? nil : commit }
                     }
                 }
@@ -153,9 +161,20 @@ struct CommitTable: View {
     }
 }
 
+struct Columns {
+    let refs: Bool, author: Bool, date: Bool
+
+    init(width: CGFloat) {
+        refs = width >= 560
+        author = width >= 700
+        date = width >= 860
+    }
+}
+
 struct CommitRow: View {
     let commit: Commit
     let row: GraphRow
+    let cols: Columns
     let graphWidth: CGFloat
     let isPicked: Bool
     private let hovered = State(initialValue: false)
@@ -171,16 +190,24 @@ struct CommitRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            RefChips(refs: commit.refs).frame(width: Column.refs, alignment: .leading)
+            if cols.refs { RefChips(refs: commit.refs).frame(width: Column.refs, alignment: .leading) }
             GraphCell(row: row, commit: commit).frame(width: graphWidth, height: Column.rowHeight)
-            Text(commit.subject)
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(commit.author).foregroundStyle(Palette.dim).lineLimit(1)
-                .frame(width: Column.author, alignment: .leading)
-            Text(Self.dateFormat.string(from: commit.date)).foregroundStyle(Palette.dim).lineLimit(1)
-                .frame(width: Column.date, alignment: .leading)
+            HStack(spacing: 6) {
+                // 브랜치 열을 접었을 땐 라벨을 메시지 앞에 붙인다.
+                if !cols.refs && !commit.refs.isEmpty { RefChips(refs: commit.refs, shown: 1).layoutPriority(1) }
+                Text(commit.subject)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if cols.author {
+                Text(commit.author).foregroundStyle(Palette.dim).lineLimit(1)
+                    .frame(width: Column.author, alignment: .leading)
+            }
+            if cols.date {
+                Text(Self.dateFormat.string(from: commit.date)).foregroundStyle(Palette.dim).lineLimit(1)
+                    .frame(width: Column.date, alignment: .leading)
+            }
         }
         .font(.system(size: 13, design: .monospaced))
         .padding(.horizontal, 10)
@@ -193,7 +220,7 @@ struct CommitRow: View {
 
 struct RefChips: View {
     let refs: [Ref]
-    private let shown = 2
+    var shown = 2
 
     var body: some View {
         HStack(spacing: 6) {
